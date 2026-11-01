@@ -1,0 +1,6 @@
+{
+  "name": "PokéConnect — Pikachu Onet Classic",
+  "description": "Trò chơi ghép hình nối thú Pokémon (Onet Connect Pikachu) cổ điển với thuật toán nối tối đa 3 đoạn thẳng, 10 màn chơi biến đổi trọng lực, âm thanh Web Audio và bộ sưu tập Pokédex.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
