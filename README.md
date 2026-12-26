@@ -23,6 +23,10 @@ Workflow `.github/workflows/android-build.yml` tạo APK debug và lưu trong m�
 
 Chạm hai ô để nối. Dùng nút Gợi ý và Đảo bài khi cần. Nút tạm dừng hoặc nút Back Android sẽ tạm dừng ván đang chơi. Khi chuyển sang ứng dụng khác, đồng hồ dừng và người chơi có thể tiếp tục. Điểm, ván đang chơi, độ khó, âm thanh và Pokédex được lưu cục bộ. Hình ảnh và âm thanh được đóng gói sẵn để chơi ngoại tuyến. Màn nhỏ có thể cuộn ngang bàn chơi.
 
+## Điều hướng giữa trò chơi
+
+Thanh đầu gồm Bàn đấu, Pokédex, Hướng dẫn và Kỷ lục. Trên Android, chạm tên PokéConnect ở góc đầu thanh để mở SuperMario Reborn nếu đã cài. Ván đang chơi được tạm dừng khi mở trò chơi kia. Mỗi ứng dụng lưu kỷ lục riêng trên thiết bị.
+
 ## Nguồn hình ảnh
 
 Hình artwork được lấy từ [PokeAPI sprites](https://github.com/PokeAPI/sprites), theo nguồn mà bản web gốc sử dụng. Pokémon và hình nhân vật thuộc chủ sở hữu tương ứng. Hãy kiểm tra quyền sử dụng trước khi phân phối công khai. Hình vector dự phòng có trong `src/data/pokemonData.tsx`.

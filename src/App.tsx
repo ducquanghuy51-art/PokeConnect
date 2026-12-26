@@ -37,6 +37,7 @@ import {
   countRemainingTiles,
 } from './utils/onetAlgorithm';
 import { soundEngine } from './utils/soundEffects';
+import { GameSwitcherDialog } from './GameSwitcher';
 
 export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY' | 'GAME_OVER';
 export type ActiveTab = 'arena' | 'pokedex' | 'rules' | 'records';
@@ -152,6 +153,7 @@ function PokemonAvatar({
 export default function App() {
   // Navigation & Game State Machine
   const [activeTab, setActiveTab] = useState<ActiveTab>('arena');
+  const [showSwitcher, setShowSwitcher] = useState(false);
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
   const [difficulty, setDifficulty] = useState<DifficultyKey>(() => {
     try {
@@ -274,7 +276,8 @@ export default function App() {
     let removed = false;
     let cleanup: (() => void) | undefined;
     void NativeApp.addListener('backButton', () => {
-      if (detailsRef.current?.open) detailsRef.current.open = false;
+      if (showSwitcher) setShowSwitcher(false);
+      else if (detailsRef.current?.open) detailsRef.current.open = false;
       else if (activeTab !== 'arena') setActiveTab('arena');
       else if (gameState === 'PLAYING') setGameState('PAUSED');
       else if (gameState === 'PAUSED' || gameState === 'ROUND_SUMMARY' || gameState === 'GAME_OVER') setGameState('TITLE_MENU');
@@ -284,7 +287,7 @@ export default function App() {
       else cleanup = () => { void handle.remove(); };
     });
     return () => { removed = true; cleanup?.(); };
-  }, [activeTab, gameState]);
+  }, [activeTab, gameState, showSwitcher]);
   const levelConfig = LEVEL_CONFIGS[(currentLevel - 1) % LEVEL_CONFIGS.length];
 
   // Derived board metrics
@@ -783,15 +786,18 @@ export default function App() {
   return (
     <div className="poke-app min-h-screen flex flex-col bg-[#0B132B] text-slate-100">
       <header className="app-header">
-        <a href="#arena" className="app-brand" onClick={(event) => { event.preventDefault(); setActiveTab('arena'); }}>
+        <button type="button" className="app-brand" aria-label="Trò chơi khác" onClick={() => {
+          if (gameState === 'PLAYING') setGameState('PAUSED');
+          setShowSwitcher(true);
+        }}>
           <span className="brand-symbol"><Link2 size={19} strokeWidth={2.5} /></span>
-          <span>PokéConnect</span>
-        </a>
+          <span>PokéConnect</span><ChevronDown size={14} aria-hidden="true" />
+        </button>
         <nav className="app-nav" aria-label="Điều hướng chính">
           {([
             ['arena', 'Bàn đấu'],
             ['pokedex', 'Pokédex'],
-            ['rules', 'Luật chơi'],
+            ['rules', 'Hướng dẫn'],
             ['records', 'Kỷ lục'],
           ] as const).map(([tab, label]) => (
             <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
@@ -803,6 +809,8 @@ export default function App() {
           setGameState('TITLE_MENU');
         }}>Ván mới</button>
       </header>
+
+      {showSwitcher && <GameSwitcherDialog target="mario" onClose={() => setShowSwitcher(false)} />}
 
       {/* MAIN WORKSPACE CONTAINER */}
       <main className="poke-main flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-col">
