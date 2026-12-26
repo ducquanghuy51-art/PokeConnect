@@ -33,6 +33,8 @@ Hướng dẫn tóm tắt ba kiểu nối và cách dùng trợ giúp. Để xem
 
 `src/ui/GameChrome.tsx` và `src/ui/gameChrome.css` dùng cùng quy cách với SuperMario Reborn cho thanh đầu, cửa sổ và kỷ lục. Hai file được giữ trong từng dự án để build độc lập. Trên máy tính bảng, ứng dụng ưu tiên hướng ngang. Điện thoại nhỏ vẫn có thể xoay.
 
+Thanh trạng thái đặt đồng hồ đếm ngược, âm thanh và tạm dừng cạnh thông tin bàn. Chạm Bàn đấu khi đang ở bàn để mở bộ chọn màn. Chơi lại bắt đầu lại màn hiện tại và đặt điểm lượt về 0.
+
 ## Nguồn hình ảnh
 
 Hình artwork được lấy từ [PokeAPI sprites](https://github.com/PokeAPI/sprites), theo nguồn mà bản web gốc sử dụng. Pokémon và hình nhân vật thuộc chủ sở hữu tương ứng. Hãy kiểm tra quyền sử dụng trước khi phân phối công khai. Hình vector dự phòng có trong `src/data/pokemonData.tsx`.

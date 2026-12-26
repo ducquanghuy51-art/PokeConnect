@@ -43,7 +43,7 @@ import {
 import { soundEngine } from './utils/soundEffects';
 import { GameSwitcherDialog } from './GameSwitcher';
 import { GuidePanel, RecordsPanel, LevelPicker } from './GameInfo';
-import { GameTopbar, GameDialog } from './ui/GameChrome';
+import { GameTopbar, GameDialog, GameSessionActions, GamePlaybackControls, GameStatusBar, GameTimer } from './ui/GameChrome';
 
 export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY' | 'GAME_OVER';
 export type ActiveTab = 'arena' | 'pokedex' | 'rules' | 'records';
@@ -806,15 +806,18 @@ export default function App() {
     <div className="poke-app game-app min-h-screen flex flex-col">
       <GameTopbar<ActiveTab> brand="PokéConnect" mark={<Link2 size={19} strokeWidth={2.5} />} theme="poke"
         onBrand={() => { if (gameState === 'PLAYING') setGameState('PAUSED'); setShowSwitcher(true); }}
-        active={activeTab} onNavigate={setActiveTab}
+        active={activeTab} onNavigate={(tab) => {
+          if (tab === 'arena' && activeTab === 'arena') openLevelPicker();
+          else setActiveTab(tab);
+        }}
         items={[
           { id: 'arena', label: 'Bàn đấu', icon: <Gamepad2 size={16} /> },
           { id: 'pokedex', label: 'Pokédex', icon: <BookOpen size={16} /> },
           { id: 'rules', label: 'Hướng dẫn', icon: <HelpCircle size={16} /> },
           { id: 'records', label: 'Kỷ lục', icon: <Trophy size={16} /> },
         ]}
-        actions={<button type="button" className="gc-primary" aria-label="Ván mới" title="Ván mới" onClick={() => { setActiveTab('arena'); setGameState('TITLE_MENU'); }}>
-          <Plus size={16} /><span className="gc-action-label">Ván mới</span></button>} />
+        actions={<GameSessionActions onNew={() => { setActiveTab('arena'); setGameState('TITLE_MENU'); }}
+          onRestart={() => startNewGame(difficulty, currentLevel)} canRestart={gameState !== 'TITLE_MENU'} />} />
 
       {showSwitcher && <GameSwitcherDialog target="mario" onClose={() => setShowSwitcher(false)} />}
 
@@ -823,7 +826,7 @@ export default function App() {
         {/* TAB 1: ARENA / GAMEPLAY */}
         {(activeTab === 'arena' || activeTab === 'rules' || activeTab === 'records') && (
           <div className="flex-1 flex flex-col gap-4">
-            <section className="arena-status gc-statusbar" aria-label="Thông tin ván đấu">
+            <GameStatusBar info={<>
               <div className="status-level">
                 <span className="status-caption">Màn</span>
                 <strong>{String(currentLevel).padStart(2, '0')}<small> / 10</small></strong>
@@ -841,15 +844,10 @@ export default function App() {
                 <span>Combo ×{combo}</span>
                 <i><b style={{ width: String(comboPercent) + '%' }} /></i>
               </div>}
-              <div className="status-timer">
-                <Clock size={17} aria-hidden="true" />
-                <div className="timer-track" role="progressbar" aria-label="Thời gian còn lại"
-                  aria-valuemin={0} aria-valuemax={maxTimeForLevel} aria-valuenow={Math.floor(timeLeft)}>
-                  <span className={timeLeft <= 30 ? 'timer-low' : ''} style={{ width: String(timePercent) + '%' }} />
-                </div>
-                <strong className={timeLeft <= 30 ? 'timer-warning' : ''}>{formatTime(timeLeft)}</strong>
-              </div>
-            </section>
+              </>} timer={<GameTimer value={formatTime(timeLeft)} percent={timePercent} remaining warning={timeLeft <= 30} />}
+              controls={<GamePlaybackControls muted={isMuted} paused={gameState === 'PAUSED'}
+                canPause={gameState === 'PLAYING' || gameState === 'PAUSED'} onMute={handleToggleMute}
+                onPause={() => setGameState((state) => state === 'PLAYING' ? 'PAUSED' : state === 'PAUSED' ? 'PLAYING' : state)} />} />
 
             {/* MAIN ARENA SPLIT: Playable Board + Compact Tactical Inspector Sidebar */}
             <div className="arena-split flex-1 grid grid-cols-1 xl:grid-cols-[1fr_248px] gap-4 items-start">
@@ -1047,7 +1045,10 @@ export default function App() {
                 </div>
 
                 {/* OVERLAY: STREAMLINED TITLE MENU STATE */}
-                {gameState === 'TITLE_MENU' && (
+                {gameState === 'TITLE_MENU' && showLevelPicker && (
+                  <div className="absolute inset-0 z-20 bg-[#0B132B]/95 backdrop-blur-md pointer-events-none" aria-hidden="true" />
+                )}
+                {gameState === 'TITLE_MENU' && !showLevelPicker && (
                   <div className="absolute inset-0 z-20 bg-[#0B132B]/90 backdrop-blur-md flex items-center justify-center p-4">
                     <div className="max-w-md w-full bg-[#1E293B] border border-slate-700/90 rounded-2xl p-6 shadow-2xl flex flex-col gap-5">
                       {/* Compact Header */}
@@ -1324,22 +1325,10 @@ export default function App() {
                   <button type="button" onClick={handleManualShuffle} disabled={gameState !== 'PLAYING' || shufflesLeft <= 0} title="Đảo bài (R)">
                     <Shuffle size={17} /><span>Đảo bài</span><small>{shufflesLeft}</small>
                   </button>
-                  <button type="button" onClick={() => {
-                    if (gameState === 'PLAYING') setGameState('PAUSED');
-                    else if (gameState === 'PAUSED') setGameState('PLAYING');
-                  }} disabled={gameState !== 'PLAYING' && gameState !== 'PAUSED'}
-                    aria-label={gameState === 'PAUSED' ? 'Tiếp tục' : 'Tạm dừng'} title="Tạm dừng hoặc tiếp tục (P)">
-                    {gameState === 'PAUSED' ? <Play size={17} /> : <Pause size={17} />}
-                    <span>{gameState === 'PAUSED' ? 'Tiếp tục' : 'Tạm dừng'}</span>
-                  </button>
                 </div>
                 <div className="dock-settings">
                   <button type="button" onClick={handleToggleArtStyle} aria-label="Đổi kiểu hình" title="Đổi kiểu hình">
                     <ImageIcon size={17} /><span>{artStyle === 'official' ? 'HD' : '2D'}</span>
-                  </button>
-                  <button type="button" onClick={handleToggleMute} aria-label={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-                    title={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}>
-                    {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
                   </button>
                   <details className="arena-details" ref={detailsRef}>
                 <summary><SlidersHorizontal size={17} /><span>Tùy chọn</span><ChevronDown className="details-chevron" size={13} /></summary>

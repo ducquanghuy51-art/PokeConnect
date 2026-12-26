@@ -42,9 +42,9 @@ export function LevelPicker({ currentLevel, onClose, onStart }: {
   const [selected, setSelected] = useState(((currentLevel - 1) % LEVEL_CONFIGS.length) + 1);
   const level = LEVEL_CONFIGS[selected - 1];
   return <GameDialog title="Màn chơi" icon={<Map size={19} />} onClose={onClose}>
-      <div className="level-grid">{LEVEL_CONFIGS.map((item) => <button type="button" key={item.level}
+      <div className="gc-level-grid">{LEVEL_CONFIGS.map((item) => <button type="button" key={item.level}
         aria-pressed={selected === item.level} onClick={() => setSelected(item.level)}>M{item.level}</button>)}</div>
-      <div className="level-description"><span>{level.directionLabel}</span><h3>{level.title}</h3><p>{level.ruleSummary}</p></div>
+      <div className="gc-level-description"><span>{level.directionLabel}</span><h3>{level.title}</h3><p>{level.ruleSummary}</p></div>
       <button type="button" className="gc-primary" onClick={() => onStart(selected)}><Play size={15} /> Chơi màn {selected}</button>
   </GameDialog>;
 }
