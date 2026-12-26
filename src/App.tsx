@@ -43,7 +43,7 @@ import {
 import { soundEngine } from './utils/soundEffects';
 import { GameSwitcherDialog } from './GameSwitcher';
 import { GuidePanel, RecordsPanel, LevelPicker } from './GameInfo';
-import { GameTopbar, GameDialog, GameSessionActions, GamePlaybackControls, GameStatusBar, GameTimer, GamePauseDialog } from './ui/GameChrome';
+import { GameTopbar, GameDialog, GameSessionActions, GamePlaybackControls, GameStatusBar, GameTimer, GamePauseDialog, GameResultDialog } from './ui/GameChrome';
 
 export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY' | 'GAME_OVER';
 export type ActiveTab = 'arena' | 'pokedex' | 'rules' | 'records';
@@ -303,7 +303,8 @@ export default function App() {
       else if (activeTab !== 'arena') setActiveTab('arena');
       else if (gameState === 'PLAYING') setGameState('PAUSED');
       else if (gameState === 'PAUSED') setGameState('PLAYING');
-      else if (gameState === 'ROUND_SUMMARY' || gameState === 'GAME_OVER') setGameState('TITLE_MENU');
+      else if (gameState === 'GAME_OVER') return;
+      else if (gameState === 'ROUND_SUMMARY') setGameState('TITLE_MENU');
       else void NativeApp.exitApp();
     }).then((handle) => {
       if (removed) void handle.remove();
@@ -1115,69 +1116,7 @@ export default function App() {
                   </div>
                 )}
 
-                {/* OVERLAY: GAME OVER MODAL */}
-                {gameState === 'GAME_OVER' && (
-                  <div className="absolute inset-0 z-20 bg-[#0B132B]/92 backdrop-blur-md flex items-center justify-center p-6">
-                    <div className="max-w-md w-full bg-[#1E293B] border border-slate-700 rounded-2xl p-6 sm:p-7 text-center flex flex-col items-center gap-5 shadow-2xl">
-                      <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-center text-rose-400">
-                        <Clock className="w-8 h-8" />
-                      </div>
 
-                      <div>
-                        <div className="text-xs text-rose-400 font-medium">
-                          <span>Hết Thời Gian Thi Đấu</span>
-                          <span aria-hidden="true" className="mx-1.5">·</span>
-                          <span>Màn {String(currentLevel).padStart(2, '0')}</span>
-                        </div>
-                        <h2 className="text-2xl font-bold text-white font-display mt-1">
-                          Trận Đấu Khép Lại
-                        </h2>
-                        <p className="text-xs text-slate-400 mt-1">
-                          Điểm số của bạn đã được lưu vào bảng Kỷ Lục cá nhân.
-                        </p>
-                      </div>
-
-                      <div className="w-full grid grid-cols-3 gap-2.5 bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 text-center">
-                        <div>
-                          <div className="text-[11px] text-slate-400">Điểm Đạt</div>
-                          <div className="text-base font-bold font-mono tabular-nums text-amber-400 mt-0.5">
-                            {score.toLocaleString('vi-VN')}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-[11px] text-slate-400">Màn Dừng</div>
-                          <div className="text-base font-bold font-mono tabular-nums text-slate-200 mt-0.5">
-                            {currentLevel} / 10
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-[11px] text-slate-400">Combo Đỉnh</div>
-                          <div className="text-base font-bold font-mono tabular-nums text-emerald-400 mt-0.5">
-                            x{maxCombo}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 w-full">
-                        <button
-                          type="button"
-                          onClick={() => startNewGame(difficulty, currentLevel)}
-                          className="flex-1 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                          <span>Thử Lại Màn Này</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setGameState('TITLE_MENU')}
-                          className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-600 transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          Menu Chính
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="arena-dock" aria-label="Công cụ bàn đấu">
@@ -1375,6 +1314,10 @@ export default function App() {
           }} />
         </GameDialog>}
       </main>
+      {gameState === 'GAME_OVER' && activeTab === 'arena' && !showLevelPicker && !showSwitcher &&
+        <GameResultDialog reason="Hết thời gian thi đấu."
+          stats={[{ label: 'Điểm', value: score.toLocaleString('vi-VN') }, { label: 'Màn', value: currentLevel + ' / 10' }, { label: 'Combo cao nhất', value: '×' + maxCombo }]}
+          onRestart={() => startNewGame(difficulty, currentLevel)} onNew={() => openLevelPicker(true)} />}
       {gameState === 'PAUSED' && activeTab === 'arena' && !showLevelPicker && !showSwitcher &&
         <GamePauseDialog context={`Màn ${String(currentLevel).padStart(2, '0')} · ${levelConfig.title}`}
           onResume={() => setGameState('PLAYING')} onNew={() => openLevelPicker(true)} />}

@@ -37,6 +37,8 @@ Thanh trạng thái đặt đồng hồ đếm ngược, âm thanh và tạm d�
 
 Cửa sổ Tạm dừng có nút Tiếp tục và Ván mới. Ván mới cho phép chọn quy mô bàn và màn chơi trước khi bắt đầu. Đóng bảng chọn sẽ giữ ván đang chơi.
 
+Khi hết giờ, cửa sổ Kết thúc ván hiển thị điểm, màn và combo cao nhất. Chơi lại bắt đầu lại màn hiện tại. Ván mới mở bộ chọn quy mô và màn.
+
 ## Nguồn hình ảnh
 
 Hình artwork được lấy từ [PokeAPI sprites](https://github.com/PokeAPI/sprites), theo nguồn mà bản web gốc sử dụng. Pokémon và hình nhân vật thuộc chủ sở hữu tương ứng. Hãy kiểm tra quyền sử dụng trước khi phân phối công khai. Hình vector dự phòng có trong `src/data/pokemonData.tsx`.
