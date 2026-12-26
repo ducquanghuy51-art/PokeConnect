@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { ArrowRight, Trash2, Play, Map } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ArrowRight, Trash2 } from 'lucide-react';
 import { LEVEL_CONFIGS } from './utils/onetAlgorithm';
-import { GameDialog } from './ui/GameChrome';
+import { GameChoiceDialog, GameGuide } from './ui/GameChrome';
 
 const paths = [
   { title: 'Nối thẳng', turns: '0 góc rẽ', end: [150, 24], line: 'M 42 36 H 150' },
@@ -23,7 +23,7 @@ function PathExample({ index }: { index: number }) {
 }
 
 export function GuidePanel({ onLevels }: { onLevels: () => void }) {
-  return <section className="info-panel guide-panel">
+  return <GameGuide onLevels={onLevels}><section className="info-panel guide-panel">
     <p className="info-intro">Chọn hai Pokémon giống nhau và nối qua các ô trống, tối đa 2 góc rẽ. Có thể nối vòng ngoài bàn.</p>
     <div className="guide-paths">{paths.map((path, index) => <div className="guide-example" key={path.title}>
       <PathExample index={index} /><strong>{path.title}</strong><small>{path.turns}</small>
@@ -32,21 +32,19 @@ export function GuidePanel({ onLevels }: { onLevels: () => void }) {
       <p><strong>Chơi nhanh</strong><span>Ghép liên tiếp để tăng điểm Combo. Mỗi cặp cũng cộng thêm thời gian.</span></p>
       <p><strong>Bàn cờ</strong><span>Luật dịch chuyển thay đổi theo màn. Dùng Gợi ý hoặc Đảo bài khi cần.</span></p>
     </div>
-    <button type="button" className="gc-primary" onClick={onLevels}>Xem màn chơi và quy luật <ArrowRight size={16} /></button>
-  </section>;
+  </section></GameGuide>;
 }
 
-export function LevelPicker({ currentLevel, onClose, onStart }: {
-  currentLevel: number; onClose: () => void; onStart: (level: number) => void;
+export function LevelPicker({ currentLevel, newGame, onClose, onStart, extra, footer, cover = false, dismissible = true }: {
+  currentLevel: number; newGame: boolean; onClose: () => void; onStart: (level: number) => void;
+  extra?: ReactNode; footer?: ReactNode; cover?: boolean; dismissible?: boolean;
 }) {
   const [selected, setSelected] = useState(((currentLevel - 1) % LEVEL_CONFIGS.length) + 1);
   const level = LEVEL_CONFIGS[selected - 1];
-  return <GameDialog title="Màn chơi" icon={<Map size={19} />} onClose={onClose}>
-      <div className="gc-level-grid">{LEVEL_CONFIGS.map((item) => <button type="button" key={item.level}
-        aria-pressed={selected === item.level} onClick={() => setSelected(item.level)}>M{item.level}</button>)}</div>
-      <div className="gc-level-description"><span>{level.directionLabel}</span><h3>{level.title}</h3><p>{level.ruleSummary}</p></div>
-      <button type="button" className="gc-primary" onClick={() => onStart(selected)}><Play size={15} /> Chơi màn {selected}</button>
-  </GameDialog>;
+  return <GameChoiceDialog title={newGame ? 'Ván mới' : 'Màn chơi'} selected={selected} onSelect={setSelected}
+    options={LEVEL_CONFIGS.map((item) => ({ value: item.level, label: `M${item.level}` }))}
+    detail={{ category: level.directionLabel, title: level.title, description: `Thời gian cơ bản ${level.timeLimitSec} giây`, rules: level.ruleSummary }}
+    onClose={onClose} onStart={() => onStart(selected)} extra={extra} footer={footer} cover={cover} dismissible={dismissible} />;
 }
 
 export interface DisplayRecord {

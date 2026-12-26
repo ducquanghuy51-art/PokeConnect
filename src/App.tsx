@@ -43,7 +43,7 @@ import {
 import { soundEngine } from './utils/soundEffects';
 import { GameSwitcherDialog } from './GameSwitcher';
 import { GuidePanel, RecordsPanel, LevelPicker } from './GameInfo';
-import { GameTopbar, GameDialog, GameSessionActions, GamePlaybackControls, GameStatusBar, GameTimer } from './ui/GameChrome';
+import { GameTopbar, GameDialog, GameSessionActions, GamePlaybackControls, GameStatusBar, GameTimer, GamePauseDialog } from './ui/GameChrome';
 
 export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY' | 'GAME_OVER';
 export type ActiveTab = 'arena' | 'pokedex' | 'rules' | 'records';
@@ -168,7 +168,6 @@ export default function App() {
     } catch { return 'classic'; }
   });
   const [currentLevel, setCurrentLevel] = useState<number>(1);
-  const [startingLevelChoice, setStartingLevelChoice] = useState<number>(1);
   const [artStyle, setArtStyle] = useState<ArtStyleMode>(() => {
     try {
       return (localStorage.getItem('pokeconnect_art_style') as ArtStyleMode) || 'official';
@@ -199,10 +198,14 @@ export default function App() {
   const [isMuted, setIsMuted] = useState<boolean>(() => soundEngine.isMuted());
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [showLevelPicker, setShowLevelPicker] = useState(false);
+  const [newGameSelection, setNewGameSelection] = useState(false);
+  const [draftDifficulty, setDraftDifficulty] = useState<DifficultyKey>(difficulty);
   const resumeAfterPicker = useRef(false);
-  const openLevelPicker = () => {
-    resumeAfterPicker.current = activeTab === 'arena' && gameState === 'PLAYING';
+  const openLevelPicker = (newGame = false) => {
+    resumeAfterPicker.current = gameState === 'PLAYING';
     if (resumeAfterPicker.current) setGameState('PAUSED');
+    setNewGameSelection(newGame);
+    setDraftDifficulty(difficulty);
     setShowLevelPicker(true);
   };
   const closeLevelPicker = useCallback(() => {
@@ -299,7 +302,8 @@ export default function App() {
       else if (detailsRef.current?.open) detailsRef.current.open = false;
       else if (activeTab !== 'arena') setActiveTab('arena');
       else if (gameState === 'PLAYING') setGameState('PAUSED');
-      else if (gameState === 'PAUSED' || gameState === 'ROUND_SUMMARY' || gameState === 'GAME_OVER') setGameState('TITLE_MENU');
+      else if (gameState === 'PAUSED') setGameState('PLAYING');
+      else if (gameState === 'ROUND_SUMMARY' || gameState === 'GAME_OVER') setGameState('TITLE_MENU');
       else void NativeApp.exitApp();
     }).then((handle) => {
       if (removed) void handle.remove();
@@ -453,7 +457,7 @@ export default function App() {
     (customDiff?: DifficultyKey, startLvl?: number) => {
       const targetDiff = customDiff ?? difficulty;
       const targetPreset = DIFFICULTY_PRESETS[targetDiff];
-      const lvl = startLvl ?? startingLevelChoice;
+      const lvl = startLvl ?? 1;
       const lvlCfg = LEVEL_CONFIGS[(lvl - 1) % LEVEL_CONFIGS.length];
 
       const freshBoard = createInitialBoard(
@@ -483,7 +487,7 @@ export default function App() {
       soundEngine.playSelect();
       triggerBanner(`Màn ${String(lvl).padStart(2, '0')}: ${lvlCfg.title} · ${lvlCfg.directionLabel}`);
     },
-    [difficulty, startingLevelChoice, triggerBanner]
+    [difficulty, triggerBanner]
   );
 
   // Advance to next level
@@ -816,7 +820,7 @@ export default function App() {
           { id: 'rules', label: 'Hướng dẫn', icon: <HelpCircle size={16} /> },
           { id: 'records', label: 'Kỷ lục', icon: <Trophy size={16} /> },
         ]}
-        actions={<GameSessionActions onNew={() => { setActiveTab('arena'); setGameState('TITLE_MENU'); }}
+        actions={<GameSessionActions onNew={() => { setActiveTab('arena'); openLevelPicker(true); }}
           onRestart={() => startNewGame(difficulty, currentLevel)} canRestart={gameState !== 'TITLE_MENU'} />} />
 
       {showSwitcher && <GameSwitcherDialog target="mario" onClose={() => setShowSwitcher(false)} />}
@@ -1044,147 +1048,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* OVERLAY: STREAMLINED TITLE MENU STATE */}
-                {gameState === 'TITLE_MENU' && showLevelPicker && (
-                  <div className="absolute inset-0 z-20 bg-[#0B132B]/95 backdrop-blur-md pointer-events-none" aria-hidden="true" />
-                )}
-                {gameState === 'TITLE_MENU' && !showLevelPicker && (
-                  <div className="absolute inset-0 z-20 bg-[#0B132B]/90 backdrop-blur-md flex items-center justify-center p-4">
-                    <div className="max-w-md w-full bg-[#1E293B] border border-slate-700/90 rounded-2xl p-6 shadow-2xl flex flex-col gap-5">
-                      {/* Compact Header */}
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 shrink-0 bg-amber-400/15 border border-amber-400/30 rounded-xl p-1.5">
-                          <PokemonAvatar species={POKEMON_SPECIES[0]} artStyle={artStyle} />
-                        </div>
-                        <div>
-                          <h2 className="text-xl font-bold text-white font-display tracking-tight">
-                            PokéConnect Pikachu
-                          </h2>
-                          <p className="text-xs text-slate-400 mt-0.5">
-                            Nối các cặp Pokémon giống nhau tối đa 3 đoạn thẳng.
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Segmented Difficulty Control (No nested cards) */}
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-slate-300">Quy mô bàn cờ</span>
-                          <span className="text-slate-400">
-                            {(preset.rows * preset.cols) / 2} cặp Pokémon
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-900/90 rounded-xl border border-slate-800">
-                          {(Object.keys(DIFFICULTY_PRESETS) as DifficultyKey[]).map((key) => {
-                            const active = difficulty === key;
-                            const shortName =
-                              key === 'casual'
-                                ? '6×10 Dễ'
-                                : key === 'classic'
-                                ? '8×12 Chuẩn'
-                                : '8×14 Đại Sư';
-                            return (
-                              <button
-                                key={key}
-                                type="button"
-                                onClick={() => setDifficulty(key)}
-                                className={`py-2 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                                  active
-                                    ? 'bg-amber-400 text-slate-950 shadow-sm'
-                                    : 'text-slate-400 hover:text-white'
-                                }`}
-                              >
-                                {shortName}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Compact 10-Level Selector */}
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-slate-300">Màn khởi đầu</span>
-                          <span className="text-amber-300 font-medium">
-                            Màn {startingLevelChoice} ·{' '}
-                            {LEVEL_CONFIGS[startingLevelChoice - 1].directionLabel}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-10 gap-1 p-1 bg-slate-900/90 rounded-xl border border-slate-800">
-                          {LEVEL_CONFIGS.map((cfg) => (
-                            <button
-                              key={cfg.level}
-                              type="button"
-                              onClick={() => setStartingLevelChoice(cfg.level)}
-                              className={`py-1.5 rounded-lg font-mono text-xs font-bold transition-colors cursor-pointer ${
-                                startingLevelChoice === cfg.level
-                                  ? 'bg-amber-400 text-slate-950 shadow-sm'
-                                  : 'text-slate-400 hover:text-white'
-                              }`}
-                            >
-                              {cfg.level}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Primary Action Footer */}
-                      <div className="flex items-center gap-2.5 pt-1">
-                        {savedSession && savedSession.score > 0 && (
-                          <button
-                            type="button"
-                            onClick={resumeSavedGame}
-                            className="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-600/80 font-semibold text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                          >
-                            Tiếp tục (Màn {savedSession.currentLevel})
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => startNewGame(difficulty, startingLevelChoice)}
-                          className="flex-1 py-2.5 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-md"
-                        >
-                          <Play className="w-4 h-4 fill-current" />
-                          <span>Bắt Đầu Chơi</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* OVERLAY: PAUSED STATE */}
-                {gameState === 'PAUSED' && (
-                  <div className="absolute inset-0 z-20 bg-[#0B132B]/95 backdrop-blur-md flex items-center justify-center p-6">
-                    <div className="max-w-md w-full bg-[#1E293B] border border-slate-700 rounded-2xl p-6 text-center flex flex-col items-center gap-4 shadow-2xl">
-                      <Pause className="w-10 h-10 text-amber-400" />
-                      <div>
-                        <h2 className="text-2xl font-bold text-white font-display">
-                          Đang Tạm Dừng
-                        </h2>
-                        <p className="text-xs text-slate-400 mt-1">
-                          Bàn cờ được ẩn tạm thời để giữ tính công bằng cho thời gian thi đấu.
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3 w-full pt-2">
-                        <button
-                          type="button"
-                          onClick={() => setGameState('PLAYING')}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          Tiếp Tục Ván Đấu
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setGameState('TITLE_MENU')}
-                          className="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-600 transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          Đổi Chế Độ
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 {/* OVERLAY: ROUND SUMMARY / VICTORY MODAL */}
                 {gameState === 'ROUND_SUMMARY' && (
                   <div className="absolute inset-0 z-20 bg-[#0B132B]/92 backdrop-blur-md flex items-center justify-center p-6">
@@ -1366,7 +1229,7 @@ export default function App() {
                     <span className="text-sky-400 font-mono whitespace-nowrap">{validPairsList.length} nước đi</span>
                   </div>
                   <span className="text-xs text-slate-400">{levelConfig.directionLabel}</span>
-                  <button type="button" data-close-options className="level-open-button" onClick={openLevelPicker}>Chọn màn và xem quy luật →</button>
+                  <button type="button" data-close-options className="level-open-button" onClick={() => openLevelPicker()}>Chọn màn và xem quy luật →</button>
                 </div>
 
                 {/* 3. Single-Row Segmented Difficulty Switcher */}
@@ -1496,11 +1359,13 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'rules' && <GameDialog title="Hướng dẫn" icon={<HelpCircle size={19} />} onClose={() => setActiveTab('arena')} wide>
-          <GuidePanel onLevels={openLevelPicker} />
+        {activeTab === 'rules' && <GameDialog title="Hướng dẫn" icon={<HelpCircle size={19} />} onClose={() => setActiveTab('arena')}
+          cover={gameState === 'PLAYING' || gameState === 'PAUSED'} wide>
+          <GuidePanel onLevels={() => openLevelPicker()} />
         </GameDialog>}
 
-        {activeTab === 'records' && <GameDialog title="Kỷ lục" icon={<Trophy size={19} />} onClose={() => setActiveTab('arena')}>
+        {activeTab === 'records' && <GameDialog title="Kỷ lục" icon={<Trophy size={19} />} onClose={() => setActiveTab('arena')}
+          cover={gameState === 'PLAYING' || gameState === 'PAUSED'}>
           <RecordsPanel
           records={highScores.map((item) => ({ ...item, difficultyLabel: DIFFICULTY_PRESETS[item.difficulty]?.label ?? item.difficulty }))}
           onBack={() => setActiveTab('arena')}
@@ -1510,10 +1375,24 @@ export default function App() {
           }} />
         </GameDialog>}
       </main>
-      {showLevelPicker && <LevelPicker currentLevel={currentLevel} onClose={closeLevelPicker} onStart={(level) => {
+      {gameState === 'PAUSED' && activeTab === 'arena' && !showLevelPicker && !showSwitcher &&
+        <GamePauseDialog context={`Màn ${String(currentLevel).padStart(2, '0')} · ${levelConfig.title}`}
+          onResume={() => setGameState('PLAYING')} onNew={() => openLevelPicker(true)} />}
+      {(showLevelPicker || (gameState === 'TITLE_MENU' && activeTab === 'arena' && !showSwitcher)) &&
+        <LevelPicker key={showLevelPicker ? (newGameSelection ? 'new' : 'levels') : 'initial'}
+        currentLevel={newGameSelection || !showLevelPicker ? 1 : currentLevel}
+        newGame={newGameSelection || !showLevelPicker} cover dismissible={showLevelPicker}
+        extra={<div className="gc-difficulty-field"><p className="gc-field-label">Quy mô bàn cờ</p>
+          <div className="gc-difficulty-options">{(Object.keys(DIFFICULTY_PRESETS) as DifficultyKey[]).map((key) =>
+            <button type="button" key={key} aria-pressed={draftDifficulty === key} onClick={() => setDraftDifficulty(key)}>
+              {DIFFICULTY_PRESETS[key].rows}×{DIFFICULTY_PRESETS[key].cols}
+              <small>{key === 'casual' ? 'Dễ' : key === 'classic' ? 'Chuẩn' : 'Đại sư'}</small>
+            </button>)}</div></div>}
+        footer={!showLevelPicker && savedSession && <button type="button" className="gc-secondary" onClick={resumeSavedGame}>Tiếp tục ván lưu</button>}
+        onClose={closeLevelPicker} onStart={(level) => {
         resumeAfterPicker.current = false;
         setShowLevelPicker(false);
-        startNewGame(difficulty, level);
+        startNewGame(draftDifficulty, level);
       }} />}
     </div>
   );
