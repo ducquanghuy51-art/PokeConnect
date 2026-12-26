@@ -33,6 +33,10 @@ class SoundEngine {
     return this.muted;
   }
 
+  public suspend(): void {
+    if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => {});
+  }
+
   public toggleMute(): boolean {
     this.muted = !this.muted;
     try {

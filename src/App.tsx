@@ -4,6 +4,9 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import {
   Sparkles,
   Shuffle,
@@ -133,7 +136,7 @@ function PokemonAvatar({
 
   return (
     <img
-      src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${species.dexId}.png`}
+      src={`/pokemon/${species.dexId}.png`}
       alt={species.name}
       referrerPolicy="no-referrer"
       loading="lazy"
@@ -147,7 +150,12 @@ export default function App() {
   // Navigation & Game State Machine
   const [activeTab, setActiveTab] = useState<ActiveTab>('arena');
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
-  const [difficulty, setDifficulty] = useState<DifficultyKey>('classic');
+  const [difficulty, setDifficulty] = useState<DifficultyKey>(() => {
+    try {
+      const saved = localStorage.getItem('pokeconnect_difficulty');
+      return saved && saved in DIFFICULTY_PRESETS ? saved as DifficultyKey : 'classic';
+    } catch { return 'classic'; }
+  });
   const [currentLevel, setCurrentLevel] = useState<number>(1);
   const [startingLevelChoice, setStartingLevelChoice] = useState<number>(1);
   const [artStyle, setArtStyle] = useState<ArtStyleMode>(() => {
@@ -216,6 +224,41 @@ export default function App() {
   const [pokedexFilter, setPokedexFilter] = useState<string>('ALL');
 
   const preset = DIFFICULTY_PRESETS[difficulty];
+  useEffect(() => {
+    try { localStorage.setItem('pokeconnect_difficulty', difficulty); } catch { /* Storage unavailable */ }
+  }, [difficulty]);
+
+  useEffect(() => {
+    const pauseInBackground = () => {
+      setGameState((state) => state === 'PLAYING' ? 'PAUSED' : state);
+      soundEngine.suspend();
+    };
+    const onVisibility = () => { if (document.hidden) pauseInBackground(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    let removeState: (() => void) | undefined;
+    if (Capacitor.isNativePlatform()) {
+      void NativeApp.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) pauseInBackground();
+      }).then((handle) => { removeState = () => { void handle.remove(); }; });
+    }
+    return () => { document.removeEventListener('visibilitychange', onVisibility); removeState?.(); };
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let removed = false;
+    let cleanup: (() => void) | undefined;
+    void NativeApp.addListener('backButton', () => {
+      if (activeTab !== 'arena') setActiveTab('arena');
+      else if (gameState === 'PLAYING') setGameState('PAUSED');
+      else if (gameState === 'PAUSED' || gameState === 'ROUND_SUMMARY' || gameState === 'GAME_OVER') setGameState('TITLE_MENU');
+      else void NativeApp.exitApp();
+    }).then((handle) => {
+      if (removed) void handle.remove();
+      else cleanup = () => { void handle.remove(); };
+    });
+    return () => { removed = true; cleanup?.(); };
+  }, [activeTab, gameState]);
   const levelConfig = LEVEL_CONFIGS[(currentLevel - 1) % LEVEL_CONFIGS.length];
 
   // Derived board metrics
@@ -539,6 +582,7 @@ export default function App() {
     if (gameState !== 'PLAYING' || isAnimatingMatch) return;
     const clickedCell = grid[r]?.[c];
     if (!clickedCell) return;
+    if (Capacitor.isNativePlatform()) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
 
     const species = pokemonMap.get(clickedCell.pokemonId);
     if (species) setLastInspectedPokemon(species);
@@ -711,7 +755,7 @@ export default function App() {
   const comboPercent = Math.min(100, Math.max(0, (comboRemainingMs / COMBO_WINDOW_MS) * 100));
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0B132B] text-slate-100">
+    <div className="poke-app min-h-screen flex flex-col bg-[#0B132B] text-slate-100">
       {/* TOP BAR CONTRACT: Strictly 3 Zones separated by gap-8 */}
       <header className="flex items-center justify-between gap-8 px-6 py-3.5 border-b border-slate-800/90 bg-[#0F172A]/95 backdrop-blur-md sticky top-0 z-30">
         {/* Zone 1: Single text element wordmark */}
@@ -787,7 +831,7 @@ export default function App() {
       </header>
 
       {/* MAIN WORKSPACE CONTAINER */}
-      <main className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-col">
+      <main className="poke-main flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-col">
         {/* TAB 1: ARENA / GAMEPLAY */}
         {activeTab === 'arena' && (
           <div className="flex-1 flex flex-col gap-4">
@@ -937,9 +981,9 @@ export default function App() {
             </section>
 
             {/* MAIN ARENA SPLIT: Playable Board + Compact Tactical Inspector Sidebar */}
-            <div className="flex-1 grid grid-cols-1 xl:grid-cols-[1fr_248px] gap-4 items-start">
+            <div className="arena-split flex-1 grid grid-cols-1 xl:grid-cols-[1fr_248px] gap-4 items-start">
               {/* CENTER ARENA BOARD */}
-              <div className="relative bg-[#0F1E36] border border-slate-700/80 rounded-xl p-2 sm:p-4 flex flex-col items-center justify-center min-h-[520px] overflow-hidden shadow-lg">
+              <div className="arena-stage relative bg-[#0F1E36] border border-slate-700/80 rounded-xl p-2 sm:p-4 flex flex-col items-center justify-center min-h-[520px] overflow-hidden shadow-lg">
                 {/* Subtle Grid Texture Background */}
                 <div
                   className="absolute inset-0 opacity-15 pointer-events-none"
@@ -966,12 +1010,13 @@ export default function App() {
 
                 {/* PADDED ONET GRID CONTAINER WITH COMPACT OUTER LANES */}
                 <div
-                  className="relative w-full max-w-[1020px] my-auto"
+                  className="arena-grid relative w-full max-w-[1020px] my-auto"
                   style={{
+                    '--board-ratio': (preset.cols + 2 * OUTER_BORDER_RATIO) / (preset.rows + 2 * OUTER_BORDER_RATIO),
                     aspectRatio: `${preset.cols + 2 * OUTER_BORDER_RATIO} / ${
                       preset.rows + 2 * OUTER_BORDER_RATIO
                     }`,
-                  }}
+                  } as React.CSSProperties}
                 >
                   {/* SVG Connection Path Overlay (Aligned with compact outer lanes) */}
                   <svg

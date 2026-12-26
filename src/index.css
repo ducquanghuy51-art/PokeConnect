@@ -61,3 +61,31 @@
     transition: none !important;
   }
 }
+
+/* Keep controls clear of system bars and cutouts on mobile devices. */
+.poke-app {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.arena-grid { flex: none; }
+@media (min-width: 900px) and (orientation: landscape) {
+  .arena-split { grid-template-columns: minmax(0, 1fr) 230px; }
+  .arena-stage { min-height: 0; align-self: stretch; }
+  .arena-grid { width: min(100%, calc((100dvh - 240px) * var(--board-ratio))); }
+}
+@media (max-width: 899px) {
+  .poke-app > header { gap: 8px; padding: 8px 12px; flex-wrap: wrap; position: relative; }
+  .poke-app > header nav { order: 3; width: 100%; gap: 18px; }
+  .poke-main { padding: 10px 8px; }
+  .poke-main .arena-stage { min-height: 0; align-items: stretch; justify-content: flex-start; overflow-x: auto; padding: 8px; }
+  .arena-grid { min-width: 430px; margin: 24px auto; }
+  .arena-split { gap: 10px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .poke-app > header { position: relative; padding: 4px 12px; gap: 12px; }
+  .poke-app > header nav { order: initial; width: auto; gap: 12px; }
+  .poke-main { padding: 6px 8px; }
+  .poke-main > .flex-1 { gap: 8px; }
+  .poke-main .arena-stage { min-height: 0; }
+}
