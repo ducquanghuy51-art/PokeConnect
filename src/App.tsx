@@ -20,6 +20,9 @@ import {
   Award,
   ChevronRight,
   Image as ImageIcon,
+  Link2,
+  ChevronDown,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { POKEMON_SPECIES, PokemonSpecies } from './data/pokemonData';
 import {
@@ -186,6 +189,28 @@ export default function App() {
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [lastInspectedPokemon, setLastInspectedPokemon] = useState<PokemonSpecies>(POKEMON_SPECIES[0]);
   const [isMuted, setIsMuted] = useState<boolean>(() => soundEngine.isMuted());
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      const details = detailsRef.current;
+      if (details?.open && !details.contains(event.target as Node)) details.open = false;
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      const details = detailsRef.current;
+      if (event.key === 'Escape' && details?.open) {
+        details.open = false;
+        details.querySelector('summary')?.focus();
+        event.stopPropagation();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape, true);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape, true);
+    };
+  }, []);
 
   // Saved session for Resume functionality (only when player actually has progress: score > 0)
   const [savedSession, setSavedSession] = useState<SavedSession | null>(() => {
@@ -249,7 +274,8 @@ export default function App() {
     let removed = false;
     let cleanup: (() => void) | undefined;
     void NativeApp.addListener('backButton', () => {
-      if (activeTab !== 'arena') setActiveTab('arena');
+      if (detailsRef.current?.open) detailsRef.current.open = false;
+      else if (activeTab !== 'arena') setActiveTab('arena');
       else if (gameState === 'PLAYING') setGameState('PAUSED');
       else if (gameState === 'PAUSED' || gameState === 'ROUND_SUMMARY' || gameState === 'GAME_OVER') setGameState('TITLE_MENU');
       else void NativeApp.exitApp();
@@ -756,78 +782,26 @@ export default function App() {
 
   return (
     <div className="poke-app min-h-screen flex flex-col bg-[#0B132B] text-slate-100">
-      {/* TOP BAR CONTRACT: Strictly 3 Zones separated by gap-8 */}
-      <header className="flex items-center justify-between gap-8 px-6 py-3.5 border-b border-slate-800/90 bg-[#0F172A]/95 backdrop-blur-md sticky top-0 z-30">
-        {/* Zone 1: Single text element wordmark */}
-        <a
-          href="#arena"
-          onClick={(e) => {
-            e.preventDefault();
-            setActiveTab('arena');
-          }}
-          className="text-xl font-bold tracking-tight text-amber-400 font-display whitespace-nowrap shrink-0"
-        >
-          PokéConnect
+      <header className="app-header">
+        <a href="#arena" className="app-brand" onClick={(event) => { event.preventDefault(); setActiveTab('arena'); }}>
+          <span className="brand-symbol"><Link2 size={19} strokeWidth={2.5} /></span>
+          <span>PokéConnect</span>
         </a>
-
-        {/* Zone 2: 4 concise single-line text navigation links */}
-        <nav className="flex items-center gap-6 text-sm font-medium text-slate-300 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('arena')}
-            className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
-              activeTab === 'arena'
-                ? 'text-amber-400 border-amber-400'
-                : 'border-transparent hover:text-white hover:border-slate-600'
-            }`}
-          >
-            Bàn Đấu
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('pokedex')}
-            className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
-              activeTab === 'pokedex'
-                ? 'text-amber-400 border-amber-400'
-                : 'border-transparent hover:text-white hover:border-slate-600'
-            }`}
-          >
-            Pokédex
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('rules')}
-            className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
-              activeTab === 'rules'
-                ? 'text-amber-400 border-amber-400'
-                : 'border-transparent hover:text-white hover:border-slate-600'
-            }`}
-          >
-            Luật Chơi
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('records')}
-            className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
-              activeTab === 'records'
-                ? 'text-amber-400 border-amber-400'
-                : 'border-transparent hover:text-white hover:border-slate-600'
-            }`}
-          >
-            Kỷ Lục
-          </button>
+        <nav className="app-nav" aria-label="Điều hướng chính">
+          {([
+            ['arena', 'Bàn đấu'],
+            ['pokedex', 'Pokédex'],
+            ['rules', 'Luật chơi'],
+            ['records', 'Kỷ lục'],
+          ] as const).map(([tab, label]) => (
+            <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
+              onClick={() => setActiveTab(tab)}>{label}</button>
+          ))}
         </nav>
-
-        {/* Zone 3: 1 primary action */}
-        <div className="flex items-center shrink-0">
-          <button
-            type="button"
-            onClick={() => startNewGame()}
-            className="px-4 py-2 text-xs font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
-          >
-            Ván Mới
-          </button>
-        </div>
+        <button type="button" className="new-game-button" onClick={() => {
+          setActiveTab('arena');
+          setGameState('TITLE_MENU');
+        }}>Ván mới</button>
       </header>
 
       {/* MAIN WORKSPACE CONTAINER */}
@@ -835,148 +809,31 @@ export default function App() {
         {/* TAB 1: ARENA / GAMEPLAY */}
         {activeTab === 'arena' && (
           <div className="flex-1 flex flex-col gap-4">
-            {/* Sleek Single-Line HUD & Tactical Toolbar */}
-            <section className="bg-[#1E293B] border border-slate-700/80 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-4">
-              {/* Left: Compact Level & Core Inline Stats */}
-              <div className="flex items-center gap-4 sm:gap-5 whitespace-nowrap shrink-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-white font-display">
-                    Màn {String(currentLevel).padStart(2, '0')}/10
-                  </span>
-                  <span aria-hidden="true" className="text-slate-600">·</span>
-                  <span className="text-xs font-medium text-amber-300">
-                    {levelConfig.directionLabel}
-                  </span>
-                </div>
-
-                <div className="h-4 w-px bg-slate-700/80" />
-
-                <div className="flex items-center gap-4 sm:gap-5 text-xs">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-slate-400">Điểm</span>
-                    <span className="text-base font-bold font-mono tabular-nums text-amber-400">
-                      {score.toLocaleString('vi-VN')}
-                    </span>
-                  </div>
-
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-slate-400">Còn lại</span>
-                    <span className="text-base font-bold font-mono tabular-nums text-slate-100">
-                      {remainingTiles / 2} cặp
-                    </span>
-                  </div>
-
-                  {combo > 0 && (
-                    <div className="flex items-center gap-1.5 text-emerald-400 font-mono tabular-nums font-bold">
-                      <span>Combo x{combo}</span>
-                      <div className="w-10 h-1.5 bg-slate-900 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-emerald-400 transition-all duration-100"
-                          style={{ width: `${comboPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
+            <section className="arena-status" aria-label="Thông tin ván đấu">
+              <div className="status-level">
+                <span className="status-caption">Màn</span>
+                <strong>{String(currentLevel).padStart(2, '0')}<small> / 10</small></strong>
+                <span className="level-direction" title={levelConfig.ruleSummary}>{levelConfig.directionLabel}</span>
               </div>
-
-              {/* Center: Uncluttered Single-Line Timer Bar */}
-              <div className="flex-1 min-w-[180px] max-w-sm flex items-center gap-2.5">
-                <Clock
-                  className={`w-4 h-4 shrink-0 ${
-                    timeLeft <= 30 ? 'text-rose-400' : 'text-amber-400'
-                  }`}
-                />
-                <div className="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700/60">
-                  <div
-                    className={`h-full transition-all duration-300 ${
-                      timePercent > 50
-                        ? 'bg-emerald-500'
-                        : timePercent > 22
-                        ? 'bg-amber-400'
-                        : 'bg-rose-500'
-                    }`}
-                    style={{ width: `${timePercent}%` }}
-                  />
-                </div>
-                <span
-                  className={`font-mono tabular-nums font-bold text-sm whitespace-nowrap shrink-0 ${
-                    timeLeft <= 30 ? 'text-rose-400' : 'text-slate-100'
-                  }`}
-                >
-                  {formatTime(timeLeft)}
-                </span>
+              <div className="status-stat">
+                <span className="status-caption">Điểm</span>
+                <strong>{score.toLocaleString('vi-VN')}</strong>
               </div>
-
-              {/* Right: Compact Action Controls */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleUseHint}
-                  disabled={gameState !== 'PLAYING' || hintsLeft <= 0}
-                  title="Gợi ý nước đi (Phím F)"
-                  className="h-8 px-3 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600/80 disabled:opacity-40 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Gợi ý ({hintsLeft})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleManualShuffle}
-                  disabled={gameState !== 'PLAYING' || shufflesLeft <= 0}
-                  title="Đáo trộn bàn cờ (Phím R)"
-                  className="h-8 px-3 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600/80 disabled:opacity-40 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Shuffle className="w-3.5 h-3.5" />
-                  <span>Đáo bài ({shufflesLeft})</span>
-                </button>
-
-                <div className="h-4 w-px bg-slate-700/80 mx-0.5" />
-
-                <button
-                  type="button"
-                  onClick={handleToggleArtStyle}
-                  title="Đổi đồ họa: Artwork HD hoặc Vector 2D"
-                  className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/80 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="font-mono text-[11px]">
-                    {artStyle === 'official' ? 'HD' : '2D'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (gameState === 'PLAYING') setGameState('PAUSED');
-                    else if (gameState === 'PAUSED') setGameState('PLAYING');
-                  }}
-                  disabled={gameState !== 'PLAYING' && gameState !== 'PAUSED'}
-                  title={gameState === 'PAUSED' ? 'Tiếp tục (Phím P)' : 'Tạm dừng (Phím P)'}
-                  aria-label="Tạm dừng hoặc tiếp tục"
-                  className="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/80 disabled:opacity-40 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-                >
-                  {gameState === 'PAUSED' ? (
-                    <Play className="w-3.5 h-3.5 text-emerald-400" />
-                  ) : (
-                    <Pause className="w-3.5 h-3.5" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleToggleMute}
-                  title="Bật/Tắt Âm Thanh (Phím M)"
-                  aria-label="Bật hoặc tắt âm thanh"
-                  className="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600/80 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-                >
-                  {isMuted ? (
-                    <VolumeX className="w-3.5 h-3.5 text-rose-400" />
-                  ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
-                  )}
-                </button>
+              <div className="status-stat">
+                <span className="status-caption">Còn lại</span>
+                <strong>{remainingTiles / 2} <small>cặp</small></strong>
+              </div>
+              {combo > 0 && <div className="status-combo" title="Chuỗi ghép liên tiếp">
+                <span>Combo ×{combo}</span>
+                <i><b style={{ width: String(comboPercent) + '%' }} /></i>
+              </div>}
+              <div className="status-timer">
+                <Clock size={17} aria-hidden="true" />
+                <div className="timer-track" role="progressbar" aria-label="Thời gian còn lại"
+                  aria-valuemin={0} aria-valuemax={maxTimeForLevel} aria-valuenow={Math.floor(timeLeft)}>
+                  <span className={timeLeft <= 30 ? 'timer-low' : ''} style={{ width: String(timePercent) + '%' }} />
+                </div>
+                <strong className={timeLeft <= 30 ? 'timer-warning' : ''}>{formatTime(timeLeft)}</strong>
               </div>
             </section>
 
@@ -996,14 +853,14 @@ export default function App() {
 
                 {/* Status Notification Toast */}
                 {statusBanner && (
-                  <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-lg bg-slate-900/95 border border-amber-400/60 text-xs font-medium text-amber-300 shadow-md whitespace-nowrap">
+                  <div className="stage-notice absolute left-1/2 -translate-x-1/2 z-20 rounded-lg bg-slate-900/95 border border-amber-400/60 text-xs font-medium text-amber-300 shadow-md">
                     {statusBanner}
                   </div>
                 )}
 
                 {/* Active Zap Points Callout */}
                 {activeZap && (
-                  <div className="absolute top-3 right-4 z-20 px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-mono text-xs font-bold shadow-md animate-zap">
+                  <div className="zap-notice absolute z-20 px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-mono text-xs font-bold shadow-md animate-zap">
                     +{activeZap.pointsEarned} điểm · {activeZap.pokemonName} ({activeZap.turns} góc rẽ)
                   </div>
                 )}
@@ -1445,8 +1302,36 @@ export default function App() {
                 )}
               </div>
 
-              {/* RIGHT COMPACT TACTICAL SIDEBAR */}
-              <aside className="bg-[#1E293B] border border-slate-700/80 rounded-xl p-4 flex flex-col gap-4">
+              <div className="arena-dock" aria-label="Công cụ bàn đấu">
+                <div className="dock-actions">
+                  <button type="button" onClick={handleUseHint} disabled={gameState !== 'PLAYING' || hintsLeft <= 0} title="Gợi ý (F)">
+                    <Sparkles size={17} /><span>Gợi ý</span><small>{hintsLeft}</small>
+                  </button>
+                  <button type="button" onClick={handleManualShuffle} disabled={gameState !== 'PLAYING' || shufflesLeft <= 0} title="Đảo bài (R)">
+                    <Shuffle size={17} /><span>Đảo bài</span><small>{shufflesLeft}</small>
+                  </button>
+                  <button type="button" onClick={() => {
+                    if (gameState === 'PLAYING') setGameState('PAUSED');
+                    else if (gameState === 'PAUSED') setGameState('PLAYING');
+                  }} disabled={gameState !== 'PLAYING' && gameState !== 'PAUSED'}
+                    aria-label={gameState === 'PAUSED' ? 'Tiếp tục' : 'Tạm dừng'} title="Tạm dừng hoặc tiếp tục (P)">
+                    {gameState === 'PAUSED' ? <Play size={17} /> : <Pause size={17} />}
+                    <span>{gameState === 'PAUSED' ? 'Tiếp tục' : 'Tạm dừng'}</span>
+                  </button>
+                </div>
+                <div className="dock-settings">
+                  <button type="button" onClick={handleToggleArtStyle} aria-label="Đổi kiểu hình" title="Đổi kiểu hình">
+                    <ImageIcon size={17} /><span>{artStyle === 'official' ? 'HD' : '2D'}</span>
+                  </button>
+                  <button type="button" onClick={handleToggleMute} aria-label={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+                    title={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}>
+                    {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                  </button>
+                  <details className="arena-details" ref={detailsRef}>
+                <summary><SlidersHorizontal size={17} /><span>Tùy chọn</span><ChevronDown className="details-chevron" size={13} /></summary>
+                <div className="details-content" onClick={(event) => {
+                  if ((event.target as Element).closest('button') && detailsRef.current) detailsRef.current.open = false;
+                }}>
                 {/* 1. Unboxed Active Pokémon Inspector */}
                 <div className="flex items-center gap-3">
                   <div
@@ -1485,6 +1370,7 @@ export default function App() {
                   <p className="text-[11px] text-slate-400 leading-snug">
                     {levelConfig.ruleSummary}
                   </p>
+                  <p className="text-[11px] text-slate-400">Chọn màn hoặc kích thước để bắt đầu ván mới.</p>
 
                   <div className="grid grid-cols-5 gap-1 pt-0.5">
                     {LEVEL_CONFIGS.map((lvl) => {
@@ -1493,7 +1379,7 @@ export default function App() {
                         <button
                           key={lvl.level}
                           type="button"
-                          onClick={() => startNewGame(difficulty, lvl.level)}
+                          onClick={() => { if (!isCurrent) startNewGame(difficulty, lvl.level); }}
                           title={`Màn ${lvl.level}: ${lvl.title} (${lvl.directionLabel})`}
                           className={`py-1 rounded-md font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
                             isCurrent
@@ -1525,7 +1411,7 @@ export default function App() {
                         <button
                           key={key}
                           type="button"
-                          onClick={() => startNewGame(key, currentLevel)}
+                          onClick={() => { if (!active) startNewGame(key, currentLevel); }}
                           className={`py-1.5 rounded-md font-mono text-xs font-semibold transition-colors cursor-pointer ${
                             active
                               ? 'bg-amber-400 text-slate-950 font-bold shadow-sm'
@@ -1538,7 +1424,10 @@ export default function App() {
                     })}
                   </div>
                 </div>
-              </aside>
+                </div>
+                  </details>
+                </div>
+              </div>
             </div>
           </div>
         )}

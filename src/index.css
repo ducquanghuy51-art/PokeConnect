@@ -89,3 +89,245 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .poke-main > .flex-1 { gap: 8px; }
   .poke-main .arena-stage { min-height: 0; }
 }
+
+/* The arena stays visually dominant while tools and details sit below it. */
+.poke-app {
+  --ui-surface: #142238;
+  --ui-border: #293a51;
+  --ui-muted: #9aabc0;
+  --ui-accent: #fbbf24;
+}
+.poke-app > .app-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 4px max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--ui-border);
+  background: #101b2e;
+}
+.app-brand, .brand-symbol, .app-nav, .new-game-button,
+.arena-status, .status-level, .status-timer, .status-combo,
+.arena-dock, .dock-actions, .dock-settings, .dock-actions > button, .dock-settings > button {
+  display: flex;
+  align-items: center;
+}
+.app-brand {
+  gap: 9px;
+  color: #f8fafc;
+  font-weight: 750;
+  font-size: 19px;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.brand-symbol {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  border-radius: 10px;
+  color: #172033;
+  background: var(--ui-accent);
+}
+.app-nav { gap: 4px; }
+.app-nav button, .new-game-button, .dock-actions > button, .dock-settings > button {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-nav button { padding: 0 12px; color: var(--ui-muted); }
+.app-nav button[aria-current="page"] {
+  color: #fde68a;
+  background: #fbbf2414;
+  border-color: #fbbf2433;
+}
+.new-game-button { padding: 0 15px; background: var(--ui-accent); color: #172033; }
+.poke-main { padding-top: 10px; padding-bottom: 10px; }
+.poke-main > .flex-1 { gap: 9px; }
+.arena-status {
+  gap: 18px;
+  min-height: 45px;
+  padding: 6px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+}
+.status-level { gap: 6px; white-space: nowrap; }
+.status-caption { color: var(--ui-muted); font-size: 12px; font-weight: 550; }
+.status-level strong, .status-stat strong, .status-timer strong {
+  color: #f1f5f9;
+  font-size: 16px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.status-level strong { color: #fde68a; }
+.status-level small, .status-stat small { color: var(--ui-muted); font-size: 11px; font-weight: 600; }
+.level-direction {
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: #cbd5e1;
+  background: #223149;
+  font-size: 11px;
+}
+.status-stat { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.status-combo { gap: 5px; color: #6ee7b7; font-size: 12px; white-space: nowrap; }
+.status-combo i, .status-combo b { display: block; height: 4px; border-radius: 5px; }
+.status-combo i { width: 32px; overflow: hidden; background: #26394c; }
+.status-combo b { background: #34d399; }
+.status-timer { flex: 1; min-width: 120px; gap: 8px; color: #a7b8cd; }
+.status-timer svg { flex: none; }
+.timer-track { flex: 1; height: 6px; overflow: hidden; border-radius: 8px; background: #29384c; }
+.timer-track span { display: block; height: 100%; border-radius: inherit; background: #34d399; transition: width .3s ease; }
+.timer-track .timer-low { background: #fb7185; }
+.status-timer strong { font-family: var(--font-mono); font-size: 14px; }
+.status-timer .timer-warning { color: #fda4af; }
+.poke-main .arena-split {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.poke-main .arena-stage {
+  min-height: 0;
+  align-self: stretch;
+  padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at center, #1a2a42 0%, #101c30 80%);
+  box-shadow: inset 0 1px #ffffff08;
+}
+.arena-stage > .absolute.inset-0.opacity-15 { opacity: .05; }
+.arena-dock {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 2px 0;
+}
+.dock-actions, .dock-settings { gap: 6px; }
+.dock-actions > button, .dock-settings > button {
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  color: #dbe5f1;
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+}
+.dock-actions button:first-child { color: #fde68a; }
+.dock-actions > button small {
+  min-width: 20px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  color: #cbd5e1;
+  background: #26364c;
+  font-size: 11px;
+  text-align: center;
+}
+.dock-actions > button:disabled { opacity: .45; cursor: default; }
+.dock-actions > button:not(:disabled):hover, .dock-settings > button:hover, .app-nav button:hover { background-color: #23334b; }
+.arena-details {
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.arena-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  cursor: pointer;
+  list-style: none;
+}
+.arena-details summary::-webkit-details-marker { display: none; }
+.arena-details[open] summary svg { transform: rotate(180deg); }
+.details-content { display: grid; grid-template-columns: 1fr 1.5fr 1fr; align-items: start; gap: 16px; padding: 8px 0 14px; }
+.details-content > div { padding-top: 0; border-top: 0; }
+.poke-app button:focus-visible, .poke-app a:focus-visible, .arena-details summary:focus-visible {
+  outline: 2px solid #fde68a;
+  outline-offset: 2px;
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .poke-main .arena-grid { width: min(100%, calc((100dvh - 250px) * var(--board-ratio))); }
+}
+@media (max-width: 899px) {
+  .poke-app > .app-header { flex-wrap: wrap; gap: 5px 10px; padding: 6px 10px; }
+  .app-nav { order: 3; width: 100%; overflow-x: auto; }
+  .app-nav button { padding: 0 9px; min-height: 34px; }
+  .arena-status { flex-wrap: wrap; gap: 6px 12px; }
+  .status-timer { flex-basis: 100%; }
+  .details-content { grid-template-columns: 1fr; }
+  .poke-main .arena-stage { overflow-x: auto; }
+}
+@media (max-width: 480px) {
+  .level-direction { display: none; }
+  .dock-actions > button, .dock-settings > button { padding: 0 8px; }
+  .dock-actions, .dock-settings { gap: 4px; }
+  .app-brand { font-size: 17px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .poke-app > .app-header { min-height: 40px; flex-wrap: nowrap; }
+  .app-nav { order: initial; width: auto; }
+  .app-nav button, .new-game-button, .dock-actions > button, .dock-settings > button { min-height: 32px; }
+  .arena-status { min-height: 36px; }
+}
+.status-timer { max-width: 360px; margin-left: auto; }
+.stage-notice, .zap-notice {
+  top: 3px;
+  pointer-events: none;
+}
+.stage-notice { max-width: 90%; padding: 2px 9px; text-align: center; }
+.zap-notice { right: 8px; }
+.arena-dock .arena-details { position: relative; border: 0; }
+.arena-dock .arena-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  color: #dbe5f1;
+  background: var(--ui-surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+.arena-dock .arena-details[open] summary { color: #fde68a; border-color: #fbbf2466; }
+.arena-dock .arena-details[open] summary svg { transform: none; }
+.arena-dock .arena-details[open] summary .details-chevron { transform: rotate(180deg); }
+.arena-dock .details-content {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  width: min(600px, calc(100vw - 24px));
+  max-height: 65dvh;
+  overflow: auto;
+  grid-template-columns: minmax(200px, 1fr) minmax(250px, 1.4fr);
+  padding: 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: #142238;
+  box-shadow: 0 12px 32px #0006;
+}
+.arena-dock .details-content > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+.arena-dock .details-content > :nth-child(3) { grid-column: 1; grid-row: 2; }
+.arena-dock .details-content > :nth-child(2) > div:first-child {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px 8px;
+}
+.arena-dock .details-content > :nth-child(2) > div:first-child span { white-space: normal; }
+@media (max-width: 700px) {
+  .status-timer { max-width: none; }
+  .arena-dock .details-content { grid-template-columns: 1fr; }
+  .arena-dock .details-content > :nth-child(2),
+  .arena-dock .details-content > :nth-child(3) { grid-column: auto; grid-row: auto; }
+  .dock-settings { margin-left: auto; }
+}
