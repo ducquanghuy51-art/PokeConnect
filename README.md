@@ -27,6 +27,8 @@ Chạm hai ô để nối. Dùng nút Gợi ý và Đảo bài khi cần. Nút t
 
 Thanh đầu gồm Bàn đấu, Pokédex, Hướng dẫn và Kỷ lục. Trên Android, chạm tên PokéConnect ở góc đầu thanh để mở SuperMario Reborn nếu đã cài. Ván đang chơi được tạm dừng khi mở trò chơi kia. Mỗi ứng dụng lưu kỷ lục riêng trên thiết bị.
 
+Hướng dẫn tóm tắt ba kiểu nối và cách dùng trợ giúp. Để xem quy luật từng màn, chọn **Xem màn chơi và quy luật** hoặc mở **Bàn đấu > Tùy chọn > Chọn màn và xem quy luật**. Chạm số màn để xem trước, sau đó chọn Chơi màn để bắt đầu ván mới. Kỷ lục hiển thị điểm cao nhất và các lượt đã lưu, có bước xác nhận khi xóa lịch sử.
+
 ## Nguồn hình ảnh
 
 Hình artwork được lấy từ [PokeAPI sprites](https://github.com/PokeAPI/sprites), theo nguồn mà bản web gốc sử dụng. Pokémon và hình nhân vật thuộc chủ sở hữu tương ứng. Hãy kiểm tra quyền sử dụng trước khi phân phối công khai. Hình vector dự phòng có trong `src/data/pokemonData.tsx`.

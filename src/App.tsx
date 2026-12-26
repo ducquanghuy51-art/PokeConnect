@@ -38,6 +38,7 @@ import {
 } from './utils/onetAlgorithm';
 import { soundEngine } from './utils/soundEffects';
 import { GameSwitcherDialog } from './GameSwitcher';
+import { GuidePanel, RecordsPanel, LevelPicker } from './GameInfo';
 
 export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY' | 'GAME_OVER';
 export type ActiveTab = 'arena' | 'pokedex' | 'rules' | 'records';
@@ -192,6 +193,24 @@ export default function App() {
   const [lastInspectedPokemon, setLastInspectedPokemon] = useState<PokemonSpecies>(POKEMON_SPECIES[0]);
   const [isMuted, setIsMuted] = useState<boolean>(() => soundEngine.isMuted());
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [showLevelPicker, setShowLevelPicker] = useState(false);
+  const resumeAfterPicker = useRef(false);
+  const openLevelPicker = () => {
+    resumeAfterPicker.current = activeTab === 'arena' && gameState === 'PLAYING';
+    if (resumeAfterPicker.current) setGameState('PAUSED');
+    setShowLevelPicker(true);
+  };
+  const closeLevelPicker = useCallback(() => {
+    setShowLevelPicker(false);
+    if (resumeAfterPicker.current) setGameState((state) => state === 'PAUSED' ? 'PLAYING' : state);
+    resumeAfterPicker.current = false;
+  }, []);
+  useEffect(() => {
+    if (!showLevelPicker) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closeLevelPicker(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showLevelPicker, closeLevelPicker]);
 
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
@@ -276,7 +295,8 @@ export default function App() {
     let removed = false;
     let cleanup: (() => void) | undefined;
     void NativeApp.addListener('backButton', () => {
-      if (showSwitcher) setShowSwitcher(false);
+      if (showLevelPicker) closeLevelPicker();
+      else if (showSwitcher) setShowSwitcher(false);
       else if (detailsRef.current?.open) detailsRef.current.open = false;
       else if (activeTab !== 'arena') setActiveTab('arena');
       else if (gameState === 'PLAYING') setGameState('PAUSED');
@@ -287,7 +307,7 @@ export default function App() {
       else cleanup = () => { void handle.remove(); };
     });
     return () => { removed = true; cleanup?.(); };
-  }, [activeTab, gameState, showSwitcher]);
+  }, [activeTab, gameState, showSwitcher, showLevelPicker, closeLevelPicker]);
   const levelConfig = LEVEL_CONFIGS[(currentLevel - 1) % LEVEL_CONFIGS.length];
 
   // Derived board metrics
@@ -584,7 +604,7 @@ export default function App() {
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeTab !== 'arena') return;
+      if (activeTab !== 'arena' || showLevelPicker || showSwitcher) return;
       if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         handleUseHint();
@@ -604,7 +624,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, gameState, handleUseHint, handleManualShuffle, handleToggleMute]);
+  }, [activeTab, gameState, showLevelPicker, showSwitcher, handleUseHint, handleManualShuffle, handleToggleMute]);
 
   // Handle Tile Click with Two-Phase Zap -> Gravity Shift sequence
   const handleTileClick = (r: number, c: number) => {
@@ -1338,7 +1358,7 @@ export default function App() {
                   <details className="arena-details" ref={detailsRef}>
                 <summary><SlidersHorizontal size={17} /><span>Tùy chọn</span><ChevronDown className="details-chevron" size={13} /></summary>
                 <div className="details-content" onClick={(event) => {
-                  if ((event.target as Element).closest('button') && detailsRef.current) detailsRef.current.open = false;
+                  if ((event.target as Element).closest('[data-close-options]') && detailsRef.current) detailsRef.current.open = false;
                 }}>
                 {/* 1. Unboxed Active Pokémon Inspector */}
                 <div className="flex items-center gap-3">
@@ -1365,41 +1385,13 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 2. Compact Level Selector (M1..M10) */}
                 <div className="flex flex-col gap-2 border-t border-slate-800 pt-3.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-200 truncate">
-                      {levelConfig.title}
-                    </span>
-                    <span className="text-sky-400 font-mono whitespace-nowrap shrink-0">
-                      {validPairsList.length} nước đi
-                    </span>
+                    <span className="font-semibold text-slate-200">Màn chơi</span>
+                    <span className="text-sky-400 font-mono whitespace-nowrap">{validPairsList.length} nước đi</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-snug">
-                    {levelConfig.ruleSummary}
-                  </p>
-                  <p className="text-[11px] text-slate-400">Chọn màn hoặc kích thước để bắt đầu ván mới.</p>
-
-                  <div className="grid grid-cols-5 gap-1 pt-0.5">
-                    {LEVEL_CONFIGS.map((lvl) => {
-                      const isCurrent = lvl.level === currentLevel;
-                      return (
-                        <button
-                          key={lvl.level}
-                          type="button"
-                          onClick={() => { if (!isCurrent) startNewGame(difficulty, lvl.level); }}
-                          title={`Màn ${lvl.level}: ${lvl.title} (${lvl.directionLabel})`}
-                          className={`py-1 rounded-md font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
-                            isCurrent
-                              ? 'bg-amber-400 text-slate-950 font-bold'
-                              : 'bg-slate-900/70 text-slate-400 hover:text-white border border-slate-800'
-                          }`}
-                        >
-                          M{lvl.level}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <span className="text-xs text-slate-400">{levelConfig.directionLabel}</span>
+                  <button type="button" data-close-options className="level-open-button" onClick={openLevelPicker}>Chọn màn và xem quy luật →</button>
                 </div>
 
                 {/* 3. Single-Row Segmented Difficulty Switcher */}
@@ -1419,6 +1411,7 @@ export default function App() {
                         <button
                           key={key}
                           type="button"
+                          data-close-options
                           onClick={() => { if (!active) startNewGame(key, currentLevel); }}
                           className={`py-1.5 rounded-md font-mono text-xs font-semibold transition-colors cursor-pointer ${
                             active
@@ -1528,228 +1521,21 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 3: RULES & PATH VISUALIZER */}
-        {activeTab === 'rules' && (
-          <div className="flex flex-col gap-8 py-2 max-w-5xl mx-auto w-full">
-            <div className="border-b border-slate-800 pb-5">
-              <div className="text-xs text-amber-400">
-                <span>Cẩm Nang Chiến Thuật</span>
-                <span aria-hidden="true" className="mx-1.5">·</span>
-                <span>Thuật Toán Nối 3 Đoạn Thẳng</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white font-display mt-1">
-                Luật Chơi Pikachu Onet Cổ Điển
-              </h1>
-              <p className="text-sm text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                Hai ô Pokémon giống nhau có thể ghép nối nếu đường đi giữa chúng không bị cản bởi ô khác
-                và chuyển hướng tối đa 2 lần (tạo thành 1, 2 hoặc 3 đoạn thẳng).
-              </p>
-            </div>
+        {activeTab === 'rules' && <GuidePanel onLevels={openLevelPicker} />}
 
-            {/* 3 Visual Connection Diagrams */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="bg-[#1E293B] border border-slate-700/80 rounded-xl p-5 flex flex-col gap-3">
-                <div className="text-xs text-emerald-400 font-mono">01. Nối Thẳng (0 Góc Rẽ)</div>
-                <h3 className="text-base font-bold text-white font-display">
-                  1 Đoạn Thẳng Trực Tiếp
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Hai Pokémon nằm liền kề nhau hoặc nằm trên cùng một hàng/cột mà các ô ở giữa đã được dọn trống.
-                </p>
-                <div className="mt-auto pt-3">
-                  <svg viewBox="0 0 200 70" className="w-full h-16 bg-slate-900 rounded-lg p-2 border border-slate-800">
-                    <rect x="20" y="15" width="40" height="40" rx="6" fill="#FEF08A" />
-                    <rect x="140" y="15" width="40" height="40" rx="6" fill="#FEF08A" />
-                    <line x1="60" y1="35" x2="140" y2="35" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
-                    <circle cx="40" cy="35" r="8" fill="#EF4444" />
-                    <circle cx="160" cy="35" r="8" fill="#EF4444" />
-                  </svg>
-                </div>
-              </div>
-
-              <div className="bg-[#1E293B] border border-slate-700/80 rounded-xl p-5 flex flex-col gap-3">
-                <div className="text-xs text-amber-400 font-mono">02. Chữ L (1 Góc Rẽ)</div>
-                <h3 className="text-base font-bold text-white font-display">
-                  2 Đoạn Thẳng Vuông Góc
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Đường nối đi ngang rồi rẽ dọc (hoặc ngược lại) qua 1 ô góc trống duy nhất để chạm tới Pokémon đích.
-                </p>
-                <div className="mt-auto pt-3">
-                  <svg viewBox="0 0 200 70" className="w-full h-16 bg-slate-900 rounded-lg p-2 border border-slate-800">
-                    <rect x="20" y="10" width="32" height="32" rx="5" fill="#BAE6FD" />
-                    <rect x="145" y="32" width="32" height="32" rx="5" fill="#BAE6FD" />
-                    <polyline
-                      points="52,26 161,26 161,32"
-                      fill="none"
-                      stroke="#F59E0B"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="161" cy="26" r="4" fill="#FFFFFF" />
-                  </svg>
-                </div>
-              </div>
-
-              <div className="bg-[#1E293B] border border-slate-700/80 rounded-xl p-5 flex flex-col gap-3">
-                <div className="text-xs text-sky-400 font-mono">03. Chữ U & Chữ Z (2 Góc Rẽ)</div>
-                <h3 className="text-base font-bold text-white font-display">
-                  3 Đoạn Thẳng Vòng Biên
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Đường nối có thể vòng ra ngoài rìa bàn cờ hoặc xuyên qua hành lang trống với tối đa 2 điểm rẽ góc.
-                </p>
-                <div className="mt-auto pt-3">
-                  <svg viewBox="0 0 200 70" className="w-full h-16 bg-slate-900 rounded-lg p-2 border border-slate-800">
-                    <rect x="25" y="25" width="32" height="32" rx="5" fill="#D1FAE5" />
-                    <rect x="84" y="25" width="32" height="32" rx="5" fill="#334155" />
-                    <rect x="143" y="25" width="32" height="32" rx="5" fill="#D1FAE5" />
-                    <polyline
-                      points="41,25 41,10 159,10 159,25"
-                      fill="none"
-                      stroke="#F59E0B"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="41" cy="10" r="3.5" fill="#FFFFFF" />
-                    <circle cx="159" cy="10" r="3.5" fill="#FFFFFF" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            {/* 10 Level Gravity Rules Table */}
-            <div className="bg-[#1E293B] border border-slate-700/80 rounded-xl p-5">
-              <h2 className="text-lg font-bold text-white font-display mb-4">
-                10 Màn Chơi & Quy Luật Dịch Chuyển Bàn Cờ
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {LEVEL_CONFIGS.map((cfg) => (
-                  <div
-                    key={cfg.level}
-                    className="p-3.5 rounded-lg bg-slate-900/75 border border-slate-800 flex items-start justify-between gap-3"
-                  >
-                    <div>
-                      <div className="text-xs text-slate-400 font-mono">
-                        <span>Màn {String(cfg.level).padStart(2, '0')}</span>
-                        <span aria-hidden="true" className="mx-1.5">·</span>
-                        <span className="text-amber-300">{cfg.directionLabel}</span>
-                      </div>
-                      <div className="text-sm font-bold text-white mt-0.5">{cfg.title}</div>
-                      <p className="text-xs text-slate-400 mt-1">{cfg.ruleSummary}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => startNewGame(difficulty, cfg.level)}
-                      className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-xs font-semibold text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      Chơi Màn {cfg.level}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: HIGH SCORES & RECORDS */}
-        {activeTab === 'records' && (
-          <div className="flex flex-col gap-6 py-2 max-w-4xl mx-auto w-full">
-            <div className="flex items-end justify-between border-b border-slate-800 pb-5">
-              <div>
-                <div className="text-xs text-amber-400">
-                  <span>Bảng Vàng Thành Tích</span>
-                  <span aria-hidden="true" className="mx-1.5">·</span>
-                  <span>Lưu Trữ Trực Tiếp</span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-white font-display mt-1">
-                  Kỷ Lục Huấn Luyện Viên
-                </h1>
-              </div>
-
-              {highScores.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHighScores([]);
-                    try {
-                      localStorage.removeItem('pokeconnect_scores_v1');
-                    } catch {
-                      // ignore
-                    }
-                  }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-rose-400 bg-slate-900 border border-slate-800 transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  Xóa Lịch Sử
-                </button>
-              )}
-            </div>
-
-            {highScores.length === 0 ? (
-              <div className="bg-[#1E293B] border border-slate-700/80 rounded-xl p-10 text-center flex flex-col items-center gap-3">
-                <Award className="w-10 h-10 text-amber-400" />
-                <h2 className="text-lg font-bold text-white font-display">
-                  Chưa Có Kỷ Lục Nào Được Ghi Nhận
-                </h2>
-                <p className="text-xs text-slate-400 max-w-md">
-                  Hãy hoàn thành hoặc kết thúc một ván đấu tại Bàn Đấu để lưu điểm số, cấp độ màn và chuỗi Combo cao nhất của bạn.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('arena');
-                    startNewGame();
-                  }}
-                  className="mt-2 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition-colors cursor-pointer"
-                >
-                  Vào Bàn Đấu Ngay
-                </button>
-              </div>
-            ) : (
-              <div className="bg-[#1E293B] border border-slate-700/80 rounded-xl overflow-hidden">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-700/80 text-xs text-slate-400 bg-slate-900/50">
-                      <th className="py-3 px-4 font-semibold">Hạng</th>
-                      <th className="py-3 px-4 font-semibold">Điểm Số</th>
-                      <th className="py-3 px-4 font-semibold">Chế Độ</th>
-                      <th className="py-3 px-4 font-semibold">Màn Đạt</th>
-                      <th className="py-3 px-4 font-semibold">Combo Đỉnh</th>
-                      <th className="py-3 px-4 font-semibold">Ngày</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800 text-sm">
-                    {highScores.map((item, idx) => (
-                      <tr key={item.id} className="hover:bg-slate-800/40 transition-colors">
-                        <td className="py-3 px-4 font-mono tabular-nums font-bold text-amber-400">
-                          #{idx + 1}
-                        </td>
-                        <td className="py-3 px-4 font-mono tabular-nums font-bold text-white">
-                          {item.score.toLocaleString('vi-VN')}
-                        </td>
-                        <td className="py-3 px-4 text-xs text-slate-300">
-                          {DIFFICULTY_PRESETS[item.difficulty]?.label || item.difficulty}
-                        </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-xs text-emerald-400">
-                          Màn {String(item.levelReached).padStart(2, '0')} / 10
-                        </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-xs text-sky-300">
-                          x{item.maxCombo}
-                        </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-xs text-slate-400">
-                          {item.date}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
+        {activeTab === 'records' && <RecordsPanel
+          records={highScores.map((item) => ({ ...item, difficultyLabel: DIFFICULTY_PRESETS[item.difficulty]?.label ?? item.difficulty }))}
+          onBack={() => setActiveTab('arena')}
+          onClear={() => {
+            setHighScores([]);
+            try { localStorage.removeItem('pokeconnect_scores_v1'); } catch { /* Storage unavailable */ }
+          }} />}
       </main>
+      {showLevelPicker && <LevelPicker currentLevel={currentLevel} onClose={closeLevelPicker} onStart={(level) => {
+        resumeAfterPicker.current = false;
+        setShowLevelPicker(false);
+        startNewGame(difficulty, level);
+      }} />}
     </div>
   );
 }

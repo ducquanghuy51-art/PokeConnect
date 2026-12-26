@@ -331,3 +331,62 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .arena-dock .details-content > :nth-child(3) { grid-column: auto; grid-row: auto; }
   .dock-settings { margin-left: auto; }
 }
+
+.info-panel {
+  width: min(590px, 100%); margin: 8px auto; padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--ui-border); border-radius: 16px; background: var(--ui-surface);
+  color: #e2e8f0; box-shadow: 0 12px 28px #0002;
+}
+.info-heading, .records-best, .records-list li, .info-link, .info-secondary, .records-confirm {
+  display: flex; align-items: center; gap: 10px;
+}
+.info-heading { color: #f8fafc; }
+.info-heading svg { color: var(--ui-accent); }
+.info-heading h1 { font-size: 22px; font-weight: 700; }
+.info-intro { color: var(--ui-muted); font-size: 14px; line-height: 1.55; margin: 5px 0 15px; }
+.guide-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.guide-example { padding: 8px; border: 1px solid var(--ui-border); border-radius: 10px; background: #101c30; }
+.guide-path { display: block; width: 100%; border-radius: 6px; background: #0b1526; margin-bottom: 6px; }
+.guide-example strong, .guide-example small, .guide-tips span, .records-list small { display: block; }
+.guide-example strong, .guide-tips strong { font-size: 13px; color: #f1f5f9; }
+.guide-example small, .records-list small { color: var(--ui-muted); font-size: 11px; }
+.guide-tips { margin: 12px 0; }
+.guide-tips p { padding: 8px 0; border-bottom: 1px solid var(--ui-border); }
+.guide-tips span, .records-empty { color: var(--ui-muted); font-size: 13px; line-height: 1.5; }
+.info-link, .info-secondary {
+  justify-content: center; border-radius: 9px; font-size: 13px; font-weight: 650; cursor: pointer;
+}
+.info-link { margin-top: 12px; padding: 9px 12px; background: var(--ui-accent); color: #172033; }
+.info-secondary { margin-top: 10px; padding: 6px 9px; color: var(--ui-muted); border: 1px solid var(--ui-border); }
+.records-best { justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: #fbbf2414; color: #fde68a; }
+.records-best strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.records-list { margin-top: 8px; }
+.records-list li { padding: 9px 0; border-bottom: 1px solid var(--ui-border); }
+.records-rank { color: var(--ui-accent); font-weight: 700; min-width: 28px; }
+.records-list li div { flex: 1; min-width: 0; }
+.records-list time { font-size: 11px; color: var(--ui-muted); white-space: nowrap; }
+.records-empty { padding: 14px 0; }
+.records-confirm { flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+.records-confirm button { padding: 5px 9px; border: 1px solid var(--ui-border); border-radius: 7px; cursor: pointer; }
+.level-open-button { color: var(--ui-accent); font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; }
+.level-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 14px; background: #020617b8; }
+.level-dialog {
+  width: min(390px, 100%); max-height: 90dvh; overflow-y: auto; padding: 18px;
+  border: 1px solid #36465c; border-radius: 15px; background: var(--ui-surface); color: #e2e8f0;
+  box-shadow: 0 16px 40px #0005;
+}
+.level-dialog-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.level-dialog-heading h2 { font-size: 20px; font-weight: 700; }
+.level-dialog-heading button { padding: 5px; color: var(--ui-muted); cursor: pointer; }
+.level-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.level-grid button { padding: 7px 2px; border: 1px solid var(--ui-border); border-radius: 7px; background: #101c30; color: var(--ui-muted); font-size: 12px; font-weight: 650; cursor: pointer; }
+.level-grid button[aria-pressed="true"] { background: var(--ui-accent); color: #172033; }
+.level-description { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: #101c30; }
+.level-description span { color: var(--ui-accent); font-size: 11px; }
+.level-description h3 { font-size: 15px; font-weight: 700; }
+.level-description p { color: var(--ui-muted); font-size: 13px; line-height: 1.45; }
+@media (max-width: 420px) {
+  .guide-example { padding: 5px; }
+  .guide-example strong { font-size: 11px; }
+  .records-list li { gap: 5px; }
+}
