@@ -23,6 +23,10 @@ import {
   Link2,
   ChevronDown,
   SlidersHorizontal,
+  Gamepad2,
+  BookOpen,
+  HelpCircle,
+  Plus,
 } from 'lucide-react';
 import { POKEMON_SPECIES, PokemonSpecies } from './data/pokemonData';
 import {
@@ -39,6 +43,7 @@ import {
 import { soundEngine } from './utils/soundEffects';
 import { GameSwitcherDialog } from './GameSwitcher';
 import { GuidePanel, RecordsPanel, LevelPicker } from './GameInfo';
+import { GameTopbar, GameDialog } from './ui/GameChrome';
 
 export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY' | 'GAME_OVER';
 export type ActiveTab = 'arena' | 'pokedex' | 'rules' | 'records';
@@ -205,12 +210,6 @@ export default function App() {
     if (resumeAfterPicker.current) setGameState((state) => state === 'PAUSED' ? 'PLAYING' : state);
     resumeAfterPicker.current = false;
   }, []);
-  useEffect(() => {
-    if (!showLevelPicker) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closeLevelPicker(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [showLevelPicker, closeLevelPicker]);
 
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
@@ -804,40 +803,27 @@ export default function App() {
   const comboPercent = Math.min(100, Math.max(0, (comboRemainingMs / COMBO_WINDOW_MS) * 100));
 
   return (
-    <div className="poke-app min-h-screen flex flex-col bg-[#0B132B] text-slate-100">
-      <header className="app-header">
-        <button type="button" className="app-brand" aria-label="Trò chơi khác" onClick={() => {
-          if (gameState === 'PLAYING') setGameState('PAUSED');
-          setShowSwitcher(true);
-        }}>
-          <span className="brand-symbol"><Link2 size={19} strokeWidth={2.5} /></span>
-          <span>PokéConnect</span><ChevronDown size={14} aria-hidden="true" />
-        </button>
-        <nav className="app-nav" aria-label="Điều hướng chính">
-          {([
-            ['arena', 'Bàn đấu'],
-            ['pokedex', 'Pokédex'],
-            ['rules', 'Hướng dẫn'],
-            ['records', 'Kỷ lục'],
-          ] as const).map(([tab, label]) => (
-            <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
-              onClick={() => setActiveTab(tab)}>{label}</button>
-          ))}
-        </nav>
-        <button type="button" className="new-game-button" onClick={() => {
-          setActiveTab('arena');
-          setGameState('TITLE_MENU');
-        }}>Ván mới</button>
-      </header>
+    <div className="poke-app game-app min-h-screen flex flex-col">
+      <GameTopbar<ActiveTab> brand="PokéConnect" mark={<Link2 size={19} strokeWidth={2.5} />} theme="poke"
+        onBrand={() => { if (gameState === 'PLAYING') setGameState('PAUSED'); setShowSwitcher(true); }}
+        active={activeTab} onNavigate={setActiveTab}
+        items={[
+          { id: 'arena', label: 'Bàn đấu', icon: <Gamepad2 size={16} /> },
+          { id: 'pokedex', label: 'Pokédex', icon: <BookOpen size={16} /> },
+          { id: 'rules', label: 'Hướng dẫn', icon: <HelpCircle size={16} /> },
+          { id: 'records', label: 'Kỷ lục', icon: <Trophy size={16} /> },
+        ]}
+        actions={<button type="button" className="gc-primary" aria-label="Ván mới" title="Ván mới" onClick={() => { setActiveTab('arena'); setGameState('TITLE_MENU'); }}>
+          <Plus size={16} /><span className="gc-action-label">Ván mới</span></button>} />
 
       {showSwitcher && <GameSwitcherDialog target="mario" onClose={() => setShowSwitcher(false)} />}
 
       {/* MAIN WORKSPACE CONTAINER */}
       <main className="poke-main flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-col">
         {/* TAB 1: ARENA / GAMEPLAY */}
-        {activeTab === 'arena' && (
+        {(activeTab === 'arena' || activeTab === 'rules' || activeTab === 'records') && (
           <div className="flex-1 flex flex-col gap-4">
-            <section className="arena-status" aria-label="Thông tin ván đấu">
+            <section className="arena-status gc-statusbar" aria-label="Thông tin ván đấu">
               <div className="status-level">
                 <span className="status-caption">Màn</span>
                 <strong>{String(currentLevel).padStart(2, '0')}<small> / 10</small></strong>
@@ -1521,15 +1507,19 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'rules' && <GuidePanel onLevels={openLevelPicker} />}
+        {activeTab === 'rules' && <GameDialog title="Hướng dẫn" icon={<HelpCircle size={19} />} onClose={() => setActiveTab('arena')} wide>
+          <GuidePanel onLevels={openLevelPicker} />
+        </GameDialog>}
 
-        {activeTab === 'records' && <RecordsPanel
+        {activeTab === 'records' && <GameDialog title="Kỷ lục" icon={<Trophy size={19} />} onClose={() => setActiveTab('arena')}>
+          <RecordsPanel
           records={highScores.map((item) => ({ ...item, difficultyLabel: DIFFICULTY_PRESETS[item.difficulty]?.label ?? item.difficulty }))}
           onBack={() => setActiveTab('arena')}
           onClear={() => {
             setHighScores([]);
             try { localStorage.removeItem('pokeconnect_scores_v1'); } catch { /* Storage unavailable */ }
-          }} />}
+          }} />
+        </GameDialog>}
       </main>
       {showLevelPicker && <LevelPicker currentLevel={currentLevel} onClose={closeLevelPicker} onStart={(level) => {
         resumeAfterPicker.current = false;

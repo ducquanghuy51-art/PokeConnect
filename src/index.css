@@ -75,16 +75,16 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .arena-grid { width: min(100%, calc((100dvh - 240px) * var(--board-ratio))); }
 }
 @media (max-width: 899px) {
-  .poke-app > header { gap: 8px; padding: 8px 12px; flex-wrap: wrap; position: relative; }
-  .poke-app > header nav { order: 3; width: 100%; gap: 18px; }
+  .poke-app > .app-header { gap: 8px; padding: 8px 12px; flex-wrap: wrap; position: relative; }
+  .poke-app > .app-header nav { order: 3; width: 100%; gap: 18px; }
   .poke-main { padding: 10px 8px; }
   .poke-main .arena-stage { min-height: 0; align-items: stretch; justify-content: flex-start; overflow-x: auto; padding: 8px; }
   .arena-grid { min-width: 430px; margin: 24px auto; }
   .arena-split { gap: 10px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .poke-app > header { position: relative; padding: 4px 12px; gap: 12px; }
-  .poke-app > header nav { order: initial; width: auto; gap: 12px; }
+  .poke-app > .app-header { position: relative; padding: 4px 12px; gap: 12px; }
+  .poke-app > .app-header nav { order: initial; width: auto; gap: 12px; }
   .poke-main { padding: 6px 8px; }
   .poke-main > .flex-1 { gap: 8px; }
   .poke-main .arena-stage { min-height: 0; }
@@ -92,10 +92,10 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
 /* The arena stays visually dominant while tools and details sit below it. */
 .poke-app {
-  --ui-surface: #142238;
-  --ui-border: #293a51;
-  --ui-muted: #9aabc0;
-  --ui-accent: #fbbf24;
+  --ui-surface: var(--gc-surface);
+  --ui-border: var(--gc-border);
+  --ui-muted: var(--gc-muted);
+  --ui-accent: var(--gc-accent);
 }
 .poke-app > .app-header {
   position: relative;

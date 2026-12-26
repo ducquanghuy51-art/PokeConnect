@@ -29,6 +29,10 @@ Thanh đầu gồm Bàn đấu, Pokédex, Hướng dẫn và Kỷ lục. Trên A
 
 Hướng dẫn tóm tắt ba kiểu nối và cách dùng trợ giúp. Để xem quy luật từng màn, chọn **Xem màn chơi và quy luật** hoặc mở **Bàn đấu > Tùy chọn > Chọn màn và xem quy luật**. Chạm số màn để xem trước, sau đó chọn Chơi màn để bắt đầu ván mới. Kỷ lục hiển thị điểm cao nhất và các lượt đã lưu, có bước xác nhận khi xóa lịch sử.
 
+## Giao diện dùng chung
+
+`src/ui/GameChrome.tsx` và `src/ui/gameChrome.css` dùng cùng quy cách với SuperMario Reborn cho thanh đầu, cửa sổ và kỷ lục. Hai file được giữ trong từng dự án để build độc lập. Trên máy tính bảng, ứng dụng ưu tiên hướng ngang. Điện thoại nhỏ vẫn có thể xoay.
+
 ## Nguồn hình ảnh
 
 Hình artwork được lấy từ [PokeAPI sprites](https://github.com/PokeAPI/sprites), theo nguồn mà bản web gốc sử dụng. Pokémon và hình nhân vật thuộc chủ sở hữu tương ứng. Hãy kiểm tra quyền sử dụng trước khi phân phối công khai. Hình vector dự phòng có trong `src/data/pokemonData.tsx`.
